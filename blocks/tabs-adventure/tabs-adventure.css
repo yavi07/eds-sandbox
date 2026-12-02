@@ -42,7 +42,9 @@
   display: flow-root;
 }
 
-.tabs-adventure .tabs-adventure-panel[hidden] {
+/* hidden="until-found" panels stay in the layout tree (content-visibility: hidden)
+   so find-in-page and text fragments can reveal them */
+.tabs-adventure .tabs-adventure-panel[hidden]:not([hidden='until-found' i]) {
   display: none;
 }
 

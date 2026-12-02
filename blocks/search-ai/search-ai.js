@@ -161,7 +161,6 @@ export default function decorate(block) {
   // summary panel: card with header, answer, sources, disclaimer
   const summary = el('section', 'search-ai-summary');
   summary.id = `${id}-summary`;
-  summary.setAttribute('aria-live', 'polite');
   const card = el('div', 'search-ai-summary-card');
   if (config.summary) card.append(...buildSummaryCard(config.summary));
   const sources = el('div', 'search-ai-sources-section');
@@ -220,13 +219,32 @@ export default function decorate(block) {
   empty.hidden = true;
   const loadMore = button('search-ai-load-more', config.loadMore);
 
+  // one polite status region, present (and empty) from page load so screen readers
+  // pick it up, announces what each search, "load more" or "try again" did
+  const status = el('p', 'search-ai-status visually-hidden');
+  status.setAttribute('role', 'status');
+  let statusTimer;
+  const announce = (message) => {
+    status.textContent = '';
+    clearTimeout(statusTimer);
+    // set after a tick so a repeated message is announced again
+    statusTimer = setTimeout(() => { status.textContent = message; }, 100);
+  };
+  const resultsMessage = (shown, total) => {
+    if (!total) return empty.textContent;
+    const count = `${total} ${total === 1 ? 'result' : 'results'}`;
+    return shown < total ? `${count}, showing ${shown}.` : `${count}.`;
+  };
+
   let visible = config.pageSize;
+  let matchCount = 0;
   const render = () => {
     const terms = input.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
     const matches = [...list.children].filter((li) => {
       const text = li.textContent.toLowerCase();
       return terms.every((t) => text.includes(t));
     });
+    matchCount = matches.length;
     [...list.children].forEach((li) => { li.hidden = true; });
     matches.slice(0, visible).forEach((li) => { li.hidden = false; });
     empty.hidden = matches.length > 0 || !config.results.length;
@@ -251,6 +269,8 @@ export default function decorate(block) {
     visible = config.pageSize;
     results.hidden = !input.value.trim();
     render();
+    if (results.hidden) announce('');
+    else announce(resultsMessage(Math.min(visible, matchCount), matchCount));
   };
   form.addEventListener('submit', (e) => {
     e.preventDefault();
@@ -267,8 +287,15 @@ export default function decorate(block) {
     input.focus();
   });
   loadMore.addEventListener('click', () => {
+    const firstNew = [...list.children].filter((li) => !li.hidden).length;
     visible += config.pageSize;
     render();
+    announce(resultsMessage(Math.min(visible, matchCount), matchCount));
+    // keep keyboard users in place: move focus to the first newly shown result
+    const next = [...list.children].filter((li) => !li.hidden)[firstNew];
+    const target = next?.querySelector('a[href]');
+    if (target) target.focus();
+    else if (loadMore.hidden) input.focus();
   });
   toggleInput.addEventListener('change', () => {
     summary.hidden = !toggleInput.checked;
@@ -276,7 +303,11 @@ export default function decorate(block) {
   tryAgain.addEventListener('click', () => {
     // client-side only: replay a short "regenerating" state
     summary.setAttribute('aria-busy', 'true');
-    setTimeout(() => summary.removeAttribute('aria-busy'), 600);
+    announce('Regenerating summary.');
+    setTimeout(() => {
+      summary.removeAttribute('aria-busy');
+      announce('Summary updated.');
+    }, 600);
   });
 
   const resultsSection = el('div', 'search-ai-results-section');
@@ -285,7 +316,7 @@ export default function decorate(block) {
   if (hasSummary) results.append(summary);
   results.append(resultsSection);
 
-  block.replaceChildren(form, results);
+  block.replaceChildren(form, status, results);
   if (!hasSummary) toggle.hidden = true;
   render();
 }

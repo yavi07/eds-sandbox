@@ -38,13 +38,18 @@ async function hydrateFragment(panel) {
   panel.replaceChildren(...(nodes.length ? nodes : fragment.childNodes));
 }
 
+// inactive panels use hidden="until-found" where supported, so find-in-page and
+// text-fragment links still reach their content (the beforematch event opens the tab)
+const UNTIL_FOUND = 'onbeforematch' in document.documentElement;
+
 function select(tablist, panels, index, focus = false) {
   const tabs = [...tablist.querySelectorAll('[role=tab]')];
   tabs.forEach((tab, i) => {
     const active = i === index;
     tab.setAttribute('aria-selected', active ? 'true' : 'false');
     tab.tabIndex = active ? 0 : -1;
-    panels[i].hidden = !active;
+    if (active) panels[i].removeAttribute('hidden');
+    else panels[i].setAttribute('hidden', UNTIL_FOUND ? 'until-found' : '');
   });
   if (focus) tabs[index].focus();
 }
@@ -86,6 +91,7 @@ export default async function decorate(block) {
     panel.setAttribute('aria-labelledby', tabId);
     panel.tabIndex = 0;
     contentCells.forEach((cell) => panel.append(...cell.childNodes));
+    panel.addEventListener('beforematch', () => select(tablist, panels, i));
     panels.push(panel);
   });
 

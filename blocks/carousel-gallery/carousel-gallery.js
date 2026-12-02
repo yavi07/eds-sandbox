@@ -63,7 +63,8 @@ function showSlide(block, requested) {
 }
 
 function createSlide(row, index, id) {
-  const slide = document.createElement('li');
+  // a div, not an li: role=group would strip the listitem role and leave an invalid list
+  const slide = document.createElement('div');
   slide.className = 'carousel-gallery-slide';
   slide.id = `carousel-gallery-${id}-slide-${index}`;
   slide.dataset.slideIndex = index;
@@ -114,7 +115,7 @@ export default function decorate(block) {
 
   const container = document.createElement('div');
   container.className = 'carousel-gallery-slides-container';
-  const slidesList = document.createElement('ul');
+  const slidesList = document.createElement('div');
   slidesList.className = 'carousel-gallery-slides';
   container.append(slidesList);
 
