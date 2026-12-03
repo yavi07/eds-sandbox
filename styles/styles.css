@@ -700,3 +700,9 @@ main > .section.aside-inset .callout-wrapper {
     margin-inline: calc(-1 * var(--content-gutter));
   }
 }
+
+/* links inside running text (e.g. the FAQ phone and e-mail) are underlined: their blue alone is
+   2.55:1 against the body text, below the 3:1 WCAG needs for colour-only links */
+main .default-content-wrapper p a[href]:not(.button) {
+  text-decoration: underline;
+}
