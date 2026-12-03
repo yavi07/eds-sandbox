@@ -331,9 +331,11 @@ main img {
   width: 100%;
 }
 
-/* source blockquote (article pull text) */
+/* source blockquote (article pull text). The only authored quote follows a paragraph: its 31.5px
+   top is that paragraph's 13.5px margin plus the quote's 18px, which the source does not collapse
+   (set on the quote, not by adjacency, so the DA editor's wrapped paragraphs match too) */
 main .default-content-wrapper blockquote {
-  margin: 18px 40px;
+  margin: 31.5px 40px 18px;
 }
 
 /* source image components keep 7px above and below the picture */
@@ -343,17 +345,13 @@ main .default-content-wrapper picture > img {
 
 /* source quote text (rich text blockquote): 27px lines, its 18px margin does not collapse with the
    paragraph above */
-main .default-content-wrapper blockquote > p {
+main .default-content-wrapper blockquote p {
   margin: 0;
   line-height: 27px;
 }
 
-main .default-content-wrapper > p + blockquote {
-  margin-top: 31.5px;
-}
-
 /* source image components: 7px below the picture's own 7px margin (14px to the next text) */
-main .default-content-wrapper > p:has(> picture:only-child) {
+main .default-content-wrapper p:has(> picture:only-child) {
   margin-bottom: 7px;
 }
 
@@ -498,6 +496,48 @@ main > .section.sidebar {
     grid-column: 2;
     grid-row: 2 / span 20;
   }
+
+  /* left-column blocks and copy keep the source column's 14px gutter */
+  main > .section.sidebar > div:not(:first-child, :last-child) {
+    padding: 0 var(--content-gutter);
+  }
+}
+
+/* phone and tablet: the source keeps the share title beside the trip facts, with the facts in
+   the first 7 (phone) or 9 (tablet) of 12 grid columns and the share title in the rest */
+@media (width < 1200px) {
+  main > .section.sidebar:has(> .adventure-fact-wrapper + .default-content-wrapper) {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    align-items: start;
+  }
+
+  /* full-width grid areas: auto margins would shrink-wrap and centre the wrappers */
+  main > .section.sidebar:has(> .adventure-fact-wrapper + .default-content-wrapper) > div {
+    grid-column: 1 / -1;
+    width: 100%;
+    min-width: 0;
+  }
+
+  /* the tabs block carries the source's 14px column padding itself */
+  main > .section.sidebar:has(> .adventure-fact-wrapper + .default-content-wrapper) > .tabs-adventure-wrapper {
+    padding-inline: 0;
+  }
+
+  main > .section.sidebar:has(> .adventure-fact-wrapper + .default-content-wrapper) > .adventure-fact-wrapper {
+    grid-column: 1;
+  }
+
+  main > .section.sidebar:has(> .adventure-fact-wrapper + .default-content-wrapper) > .adventure-fact-wrapper + .default-content-wrapper {
+    grid-column: 2;
+    padding: 0 var(--content-gutter);
+  }
+}
+
+@media (width >= 768px) and (width < 1200px) {
+  main > .section.sidebar:has(> .adventure-fact-wrapper + .default-content-wrapper) {
+    grid-template-columns: minmax(0, 9fr) minmax(0, 3fr);
+  }
 }
 
 /* underline-title section: the section's h1 gets the source .cmp-title--underline rule */
@@ -536,7 +576,9 @@ main > .section.aside > .section-aside ul {
   list-style: none;
 }
 
-main > .section.aside > .section-aside :is(h5, .heading-h5) + ul {
+/* the link list sharing its text block with the "Share this story" title (identified by that
+   title, not by adjacency, so the DA editor matches too) */
+main > .section.aside > .section-aside .default-content-wrapper:has(:is(h5, .heading-h5)) ul {
   margin-top: 70px;
 }
 
@@ -622,7 +664,8 @@ main > .section.aside-inset > .section-aside h3:where(:not([class*='heading-h'])
   text-transform: uppercase;
 }
 
-main > .section.aside-inset > .section-aside h3:where(:not([class*='heading-h'])) + p {
+/* the download description: the paragraph in the download title's text block */
+main > .section.aside-inset > .section-aside .default-content-wrapper:has(h3:where(:not([class*='heading-h']))) p {
   margin-bottom: 5px;
   font-size: 16px;
   font-weight: 600;
@@ -632,19 +675,18 @@ main > .section.aside-inset > .section-aside h3:where(:not([class*='heading-h'])
 }
 
 /* article title: its bottom space collapses into the byline's top margin (source) */
-main > .section.aside-inset .default-content-wrapper > h1 {
+main > .section.aside-inset .default-content-wrapper h1 {
   margin-bottom: 13.5px;
   padding-bottom: 0;
 }
 
 /* article body: source text, quote and title components sit side by side in the grid, so
-   their margins add up instead of collapsing */
-main > .section.aside-inset .default-content-wrapper > p + h2 {
-  margin-top: 40.5px;
-}
-
-main > .section.aside-inset .default-content-wrapper > p:has(> picture:only-child) + h2 {
-  margin-top: 34px;
+   their margins add up instead of collapsing. A title's 27px top space is padding, not margin:
+   it adds to the previous paragraph's bottom margin (13.5px text, 7px image) without depending
+   on which element comes before it */
+main > .section.aside-inset .default-content-wrapper h2:where(:not([class*='heading-h'])) {
+  margin-top: 0;
+  padding-top: 27px;
 }
 
 main > .section.aside-inset .callout-wrapper {
