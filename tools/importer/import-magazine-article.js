@@ -7,6 +7,8 @@ import columnsAuthorBioParser from './parsers/columns-author-bio.js';
 import wkndCleanupTransformer from './transformers/wknd-cleanup.js';
 import wkndSectionsTransformer from './transformers/wknd-sections.js';
 import wkndImageAltTransformer from './transformers/wknd-image-alt.js';
+import wkndSocialLinksTransformer from './transformers/wknd-social-links.js';
+import wkndArticleMetaTransformer from './transformers/wknd-article-meta.js';
 
 const PAGE_TEMPLATE = {
   "name": "magazine-article",
@@ -128,7 +130,7 @@ const parsers = {
 const sectionTransformers = [wkndSectionsTransformer];
 const fragmentTransformers = [];
 const lateTransformers = [...sectionTransformers, ...fragmentTransformers];
-const transformers = [wkndCleanupTransformer, ...lateTransformers, wkndImageAltTransformer];
+const transformers = [wkndCleanupTransformer, ...lateTransformers, wkndImageAltTransformer, wkndSocialLinksTransformer, wkndArticleMetaTransformer];
 const earlyTransformers = transformers.filter((fn) => !lateTransformers.includes(fn));
 // Catalog selectors (pageInstances, pageCleanup) count the <script> and <hr> elements the importer
 // removes before transform, so a catalog template finds its targets in preprocess.
@@ -209,7 +211,10 @@ export default {
     executeTransformers('afterTransform', main, payload);
 
     main.appendChild(document.createElement('hr'));
-    WebImporter.rules.createMetadata(main, document);
+    // page metadata from the head, plus what transformers found in the page (wknd-article-meta:
+    // Publication Date, Author)
+    const metadata = { ...WebImporter.Blocks.getMetadata(document), ...(params.extraMetadata || {}) };
+    if (Object.keys(metadata).length) main.append(WebImporter.Blocks.getMetadataBlock(document, metadata));
     WebImporter.rules.transformBackgroundImages(main, document);
     WebImporter.rules.adjustImageUrls(main, url, params.originalURL);
 
