@@ -10,24 +10,26 @@ const NEW_ARTICLE_CARDS = [
       "path": "/us/en/magazine/himalayan-treks",
       "title": "Himalayan Treks",
       "description": "From wildflower meadows to the foot of Kanchenjunga: four Indian Himalayan treks that reward every step, and how to plan them.",
-      "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/52/Dzongri.jpg/3840px-Dzongri.jpg"
+      "image": "https://main--eds-sandbox--yavi07.aem.live/us/en/magazine/media_18bbc0188b66b41876a3efd17512e3960f9507ebb.jpg"
     },
     {
       "path": "/us/en/magazine/lakshadweep-marine",
       "title": "Lakshadweep Lagoons",
       "description": "Snorkelling, diving and glass-bottom boats in India's coral islands: a guide to the marine side of Lakshadweep.",
-      "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/58/Lakshadweep_-_Agatti_Islands.jpg/3840px-Lakshadweep_-_Agatti_Islands.jpg"
+      "image": "https://main--eds-sandbox--yavi07.aem.live/us/en/magazine/media_10f39292fcfb71089564037f8a044eb776b63ec33.jpg"
     },
     {
       "path": "/us/en/magazine/indian-jungle-safaris",
       "title": "Indian Jungle Safaris",
       "description": "Tigers in Ranthambore, swamp deer in Kanha and rhinos in Kaziranga: our guide to three of India's great wildlife parks.",
-      "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c1/Wild_Bengal_Tiger%2C_Ranthambore_National_Park%2C_India_%2854340174358%29.jpg/3840px-Wild_Bengal_Tiger%2C_Ranthambore_National_Park%2C_India_%2854340174358%29.jpg"
+      "image": "https://main--eds-sandbox--yavi07.aem.live/us/en/magazine/media_198e473fe54c50ed017ec934c7d77debc31dfab3a.jpg"
     }
   ];
 
 // Adds the new article cards at the top of the Cards Article table that lists magazine articles
 // (identified by its Arctic Surfing card), cloning that card's row so the cells keep their shape.
+// Card images are each article's published hero image (an absolute media URL: the import's
+// adjustImageUrls rule drops relative image paths).
 const addArticleCards = (main) => {
   const anchor = main.querySelector('table a[href*="magazine/arctic-surfing"]');
   const table = anchor && anchor.closest('table');
