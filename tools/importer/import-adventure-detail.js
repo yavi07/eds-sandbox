@@ -6,6 +6,7 @@ import adventureFactParser from './parsers/adventure-fact.js';
 import tabsAdventureParser from './parsers/tabs-adventure.js';
 import wkndCleanupTransformer from './transformers/wknd-cleanup.js';
 import wkndSectionsTransformer from './transformers/wknd-sections.js';
+import wkndImageAltTransformer from './transformers/wknd-image-alt.js';
 
 const PAGE_TEMPLATE = {
   "name": "adventure-detail",
@@ -267,7 +268,7 @@ const parsers = {
 const sectionTransformers = [wkndSectionsTransformer];
 const fragmentTransformers = [];
 const lateTransformers = [...sectionTransformers, ...fragmentTransformers];
-const transformers = [wkndCleanupTransformer, ...lateTransformers];
+const transformers = [wkndCleanupTransformer, ...lateTransformers, wkndImageAltTransformer];
 const earlyTransformers = transformers.filter((fn) => !lateTransformers.includes(fn));
 // Catalog selectors (pageInstances, pageCleanup) count the <script> and <hr> elements the importer
 // removes before transform, so a catalog template finds its targets in preprocess.

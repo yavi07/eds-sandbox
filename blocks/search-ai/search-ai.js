@@ -1,8 +1,10 @@
 import { toClassName } from '../../scripts/aem.js';
 
 /**
- * search-ai: look-only AI-powered search UI with static, authored results.
- * No live search or AI service is called; everything below is client-side.
+ * search-ai: AI-powered search UI. Results come from the site's query index (every published
+ * page except /nav, /footer and noindex pages), matched client-side against the query; the
+ * authored Result rows are the fallback when the index can't be loaded. The AI summary stays
+ * look-only: no AI service is called.
  *
  * Rows are identified by the first cell (case-insensitive key), value in cell 2:
  *   Placeholder      | input placeholder text
@@ -13,6 +15,7 @@ import { toClassName } from '../../scripts/aem.js';
  *   Try Again        | label of the "Try again" button
  *   Load More        | label of the "Load more results" button
  *   Page Size        | number of results shown before "Load more" (default 5)
+ *   Index            | query index to search (default /query-index.json)
  * Rows with an unknown key (or a single cell) are treated as result items.
  */
 
@@ -31,6 +34,9 @@ const KEYS = {
   'load-more-results': 'loadMore',
   'page-size': 'pageSize',
   'results-per-page': 'pageSize',
+  index: 'index',
+  'query-index': 'index',
+  source: 'index',
 };
 
 const DEFAULTS = {
@@ -39,6 +45,7 @@ const DEFAULTS = {
   tryAgain: 'Try again',
   loadMore: 'Load more results',
   pageSize: 5,
+  index: '/query-index.json',
 };
 
 function readConfig(block) {
@@ -65,7 +72,7 @@ function readConfig(block) {
   });
   const size = parseInt(config.pageSize, 10);
   config.pageSize = Number.isFinite(size) && size > 0 ? size : DEFAULTS.pageSize;
-  ['placeholder', 'toggle', 'tryAgain', 'loadMore'].forEach((k) => {
+  ['placeholder', 'toggle', 'tryAgain', 'loadMore', 'index'].forEach((k) => {
     if (!config[k]) config[k] = DEFAULTS[k];
   });
   return config;
@@ -117,6 +124,41 @@ function buildSummaryCard(content) {
   if (title || attribution) parts.push(header);
   if (text.childNodes.length) parts.push(text);
   return parts;
+}
+
+/**
+ * Loads the query index once per URL: published pages with a title, minus noindex pages and the
+ * search page itself. Resolves to null when the index can't be loaded.
+ */
+const indexCache = {};
+function loadIndex(url) {
+  if (!indexCache[url]) {
+    indexCache[url] = fetch(url)
+      .then((resp) => (resp.ok ? resp.json() : null))
+      .then((json) => (json && Array.isArray(json.data) ? json.data : null))
+      .then((rows) => rows && rows
+        .filter((row) => row.path && row.title && !/noindex/i.test(row.robots || ''))
+        .filter((row) => row.path !== window.location.pathname
+          .replace(/^\/content(?=\/)/, '') // local workspace preview
+          .replace(/\.html$/, '')))
+      .catch(() => null);
+  }
+  return indexCache[url];
+}
+
+/** One result, in the same markup as an authored result: an H2 title link and a description. */
+function indexResult(row) {
+  const item = el('li', 'search-ai-result');
+  const title = el('h2');
+  const link = el('a', '', row.title);
+  link.href = row.path;
+  title.append(link);
+  item.append(title);
+  if (row.description) item.append(el('p', '', row.description));
+  // match on the path too (e.g. "adventures", "magazine"), ranked below title matches
+  item.dataset.search = `${row.title} ${row.description || ''} ${row.path.replace(/[/-]/g, ' ')}`.toLowerCase();
+  item.dataset.title = row.title.toLowerCase();
+  return item;
 }
 
 let searchId = 0;
@@ -240,14 +282,17 @@ export default function decorate(block) {
   let matchCount = 0;
   const render = () => {
     const terms = input.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    const score = (li) => terms.filter((t) => (li.dataset.title || '').includes(t)).length;
     const matches = [...list.children].filter((li) => {
-      const text = li.textContent.toLowerCase();
+      const text = li.dataset.search || li.textContent.toLowerCase();
       return terms.every((t) => text.includes(t));
-    });
+    }).sort((a, b) => score(b) - score(a));
+    // keep the list in ranked order so "load more" continues the ranking
+    list.append(...matches, ...[...list.children].filter((li) => !matches.includes(li)));
     matchCount = matches.length;
     [...list.children].forEach((li) => { li.hidden = true; });
     matches.slice(0, visible).forEach((li) => { li.hidden = false; });
-    empty.hidden = matches.length > 0 || !config.results.length;
+    empty.hidden = matches.length > 0 || !list.children.length;
     loadMore.hidden = matches.length <= visible;
     // sources: titles of the top matches, as chips
     sourcesList.replaceChildren(...matches.slice(0, 6).map((li) => {
@@ -265,7 +310,24 @@ export default function decorate(block) {
   // as on the source, the summary and results only appear once a search has been made
   const results = el('div', 'search-ai-body');
   results.hidden = true;
-  const search = () => {
+  // index results replace the authored ones the first time they're needed (prefetched on focus)
+  let indexReady;
+  const useIndex = () => {
+    if (!indexReady) {
+      indexReady = loadIndex(config.index).then((rows) => {
+        if (rows && rows.length) list.replaceChildren(...rows.map(indexResult));
+      });
+    }
+    return indexReady;
+  };
+  input.addEventListener('focus', useIndex, { once: true });
+
+  const search = async () => {
+    if (input.value.trim()) {
+      results.setAttribute('aria-busy', 'true');
+      await useIndex();
+      results.removeAttribute('aria-busy');
+    }
     visible = config.pageSize;
     results.hidden = !input.value.trim();
     render();
