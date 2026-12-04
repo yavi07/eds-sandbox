@@ -42,7 +42,9 @@
   display: flow-root;
 }
 
-.tabs-adventure .tabs-adventure-panel[hidden] {
+/* hidden="until-found" panels stay in the layout tree (content-visibility: hidden)
+   so find-in-page and text fragments can reveal them */
+.tabs-adventure .tabs-adventure-panel[hidden]:not([hidden='until-found' i]) {
   display: none;
 }
 
@@ -116,8 +118,11 @@
   clip-path: polygon(20% 10%, 80% 50%, 20% 90%);
 }
 
-/* image caption (source .cmp-image__title): authored as an emphasised paragraph after the image */
-.tabs-adventure .tabs-adventure-panel p:has(> picture:only-child) + p:has(> em:only-child) {
+/* image caption (source .cmp-image__title): authored as an emphasised paragraph after the image.
+   Matched by its own shape (only an <em>), not by adjacency to the image paragraph: the DA
+   quick-edit canvas wraps each paragraph separately, so they stop being siblings there.
+   In the migrated tabs every emphasis-only paragraph is such a caption. */
+.tabs-adventure .tabs-adventure-panel p:has(> em:only-child) {
   margin: -3.5px 0 0;
   font-size: var(--body-font-size-s);
   font-weight: 600;
@@ -126,7 +131,7 @@
   text-transform: uppercase;
 }
 
-.tabs-adventure .tabs-adventure-panel p:has(> picture:only-child) + p > em:only-child {
+.tabs-adventure .tabs-adventure-panel p > em:only-child {
   font-style: normal;
 }
 

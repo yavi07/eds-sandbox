@@ -296,6 +296,9 @@ async function loadLazy(doc) {
 
   loadFooter(doc.querySelector('body > footer'));
 
+  // schema.org JSON-LD from metadata and decorated blocks (after sections are loaded)
+  import('./structured-data.js').then(({ default: addStructuredData }) => addStructuredData(doc));
+
   loadCSS(`${window.hlx.codeBasePath}/styles/lazy-styles.css`);
   loadFonts();
 }
