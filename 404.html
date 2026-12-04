@@ -21,12 +21,12 @@
         const { origin, pathname } = new URL(document.referrer);
         if (origin === window.location.origin) {
           const backBtn = document.createElement('a');
-          backBtn.classList.add('button', 'error-button-back');
+          backBtn.classList.add('button', 'secondary', 'error-button-back');
           backBtn.href = pathname;
           backBtn.textContent = 'Go back';
           backBtn.title = 'Go back';
-          const btnContainer = document.querySelector('.button-container');
-          btnContainer.append(backBtn);
+          const btnContainer = document.querySelector('main.error .button-wrapper');
+          if (btnContainer) btnContainer.append(backBtn);
         }
       }
     });
@@ -39,16 +39,40 @@
   <style>
     main.error {
       min-height: calc(100vh - var(--nav-height));
+    }
+
+    main.error .error-search {
       display: flex;
-      align-items: center;
+      max-width: 560px;
+      margin: 27px 0;
     }
 
-    main.error .error-number {
-      width: 100%;
+    main.error .error-search input {
+      flex: 1;
+      min-width: 0;
+      height: 48px;
+      box-sizing: border-box;
+      border: 1px solid var(--text-color);
+      border-right: 0;
+      padding: 0 14px;
+      font: inherit;
+      font-size: 16px;
     }
 
-    main.error .error-number text {
-      font-family: monospace;
+    main.error .error-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 28px;
+      margin: 0 0 27px;
+      padding: 0;
+      list-style: none;
+      text-transform: uppercase;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    main.error .button-wrapper {
+      gap: 14px;
     }
   </style>
   <link rel="stylesheet" href="/styles/lazy-styles.css">
@@ -57,14 +81,23 @@
 <body>
   <header></header>
   <main class="error">
-    <div class="section">
-      <svg viewBox="1 0 38 18" class="error-number">
-        <text x="0" y="17">404</text>
-      </svg>
-      <h2 class="error-message">Page Not Found</h2>
-      <p class="button-container">
-        <a href="/" class="button secondary error-button-home">Go home</a>
-      </p>
+    <div>
+      <div class="section-metadata"><div><div>style</div><div>underline-title</div></div></div>
+      <h1>Page not found</h1>
+      <p>Sorry, we couldn't find the page you were looking for. It may have moved, or the address may have a typo. Try a search, or pick up the trail below.</p>
+      <form class="error-search" role="search" action="/us/en/ai-powered-search" method="get">
+        <label class="visually-hidden" for="error-search-input">Search WKND</label>
+        <input id="error-search-input" type="search" name="q" placeholder="Search WKND adventures, magazine stories, and more..." autocomplete="off">
+        <button type="submit" class="button primary">Search</button>
+      </form>
+      <h2>Explore WKND</h2>
+      <ul class="error-links">
+        <li><a href="/us/en/adventures">Adventures</a></li>
+        <li><a href="/us/en/magazine">Magazine</a></li>
+        <li><a href="/us/en/faqs">FAQs</a></li>
+        <li><a href="/us/en/about-us">About Us</a></li>
+      </ul>
+      <p><strong><a href="/us/en">Back to home</a></strong></p>
     </div>
   </main>
   <footer></footer>

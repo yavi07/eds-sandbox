@@ -380,9 +380,10 @@ main .search-ai button.button.search-ai-load-more {
   color: var(--link-color);
 }
 
+/* 5px between result lines; the first line's top margin collapses into the title's 5.6px */
 .search-ai .search-ai-result p {
   display: -webkit-box;
-  margin: 0;
+  margin: 5px 0 0;
   overflow: hidden;
   color: var(--muted-color);
   font-size: 14px;
@@ -391,8 +392,13 @@ main .search-ai button.button.search-ai-load-more {
   -webkit-line-clamp: 3;
 }
 
-.search-ai .search-ai-result p + p {
-  margin-top: 5px;
+/* publication date (articles from the query index), above the description */
+.search-ai .search-ai-result .search-ai-result-date {
+  display: block;
+  color: var(--muted-color);
+  font-size: 12px;
+  line-height: 18px;
+  text-transform: uppercase;
 }
 
 /* list layout (default) */

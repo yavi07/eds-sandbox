@@ -126,6 +126,8 @@ function buildSummaryCard(content) {
   return parts;
 }
 
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
 /**
  * Loads the query index once per URL: published pages with a title, minus noindex pages and the
  * search page itself. Resolves to null when the index can't be loaded.
@@ -154,9 +156,20 @@ function indexResult(row) {
   link.href = row.path;
   title.append(link);
   item.append(title);
+  const date = row.date && new Date(row.date);
+  if (date && !Number.isNaN(date.getTime())) {
+    // source date style: "Thursday, 9 Jul 2020" (fixed month names: some locales write "Sept")
+    const weekday = date.toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'long' });
+    const label = `${weekday}, ${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]} ${date.getUTCFullYear()}`;
+    const time = el('time', '', label);
+    time.dateTime = date.toISOString().slice(0, 10);
+    const line = el('p', 'search-ai-result-date');
+    line.append(time);
+    item.append(line);
+  }
   if (row.description) item.append(el('p', '', row.description));
   // match on the path too (e.g. "adventures", "magazine"), ranked below title matches
-  item.dataset.search = `${row.title} ${row.description || ''} ${row.path.replace(/[/-]/g, ' ')}`.toLowerCase();
+  item.dataset.search = `${row.title} ${row.description || ''} ${row.author || ''} ${row.path.replace(/[/-]/g, ' ')}`.toLowerCase();
   item.dataset.title = row.title.toLowerCase();
   return item;
 }
@@ -381,4 +394,12 @@ export default function decorate(block) {
   block.replaceChildren(form, status, results);
   if (!hasSummary) toggle.hidden = true;
   render();
+
+  // a query in the URL (?q=, e.g. from the 404 page's search box) runs right away
+  const query = new URLSearchParams(window.location.search).get('q');
+  if (query && query.trim()) {
+    input.value = query.trim();
+    clear.hidden = false;
+    search();
+  }
 }

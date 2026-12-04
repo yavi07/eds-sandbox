@@ -5,7 +5,7 @@ import { getMetadata } from './aem.js';
  * content, so nothing has to be authored:
  *   every page           BreadcrumbList (below the site home)
  *   /us/en               WebSite + Organization
- *   /us/en/magazine/*    Article (headline, image, author)
+ *   /us/en/magazine/*    Article (headline, image, author, datePublished)
  *   /us/en/adventures/*  TouristTrip (activity, price offer)
  *   any accordion-faq    FAQPage
  * Runs after sections load (lazy phase), so blocks are already decorated.
@@ -70,9 +70,14 @@ function website() {
   };
 }
 
+function isoDate(value) {
+  const date = value && new Date(value);
+  return date && !Number.isNaN(date.getTime()) ? date.toISOString().slice(0, 10) : undefined;
+}
+
 function article(main) {
-  // author: the author bio block's name, else a "By <name>" byline heading
-  let author = text(main.querySelector('.columns-author-bio :is(h2, h3, h4)'));
+  // author: page metadata, else the author bio block's name, else a "By <name>" byline heading
+  let author = getMetadata('author') || text(main.querySelector('.columns-author-bio :is(h2, h3, h4)'));
   if (!author) {
     const byline = [...main.querySelectorAll('h4, h5, h6, p')]
       .map(text).find((t) => /^by\s+\S/i.test(t));
@@ -85,6 +90,7 @@ function article(main) {
     description: getMetadata('description') || undefined,
     image: image ? [absolute(image)] : undefined,
     author: author ? { '@type': 'Person', name: author } : undefined,
+    datePublished: isoDate(getMetadata('publication-date')),
     publisher: organization(),
     mainEntityOfPage: pageUrl(),
   };
@@ -140,7 +146,8 @@ function faqPage(main) {
 
 export default function addStructuredData(doc = document) {
   const main = doc.querySelector('main');
-  if (!main || doc.querySelector('script[type="application/ld+json"][data-generated]')) return;
+  if (!main || window.isErrorPage) return;
+  if (doc.querySelector('script[type="application/ld+json"][data-generated]')) return;
   // the local workspace preview serves pages under /content/
   const path = window.location.pathname
     .replace(/^\/content(?=\/us\/)/, '')
